@@ -91,13 +91,14 @@
               ''
                 mkdir -p $out
                 BUILD_DIR=$(mktemp -d)
+                BUNDLE_ROOT=$BUILD_DIR/nvim-bundle
 
-                # 1. Structure the runtime config (~/.config/nvim content)
-                mkdir -p $BUILD_DIR/.config/nvim
-                cp -r ${./nvim}/* $BUILD_DIR/.config/nvim/
+                # 1. Structure the runtime config (.config/nvim content)
+                mkdir -p $BUNDLE_ROOT/.config/nvim
+                cp -r ${./nvim}/* $BUNDLE_ROOT/.config/nvim/
 
-                # 2. Structure the plugins into the native pack directory (~/.local/share/nvim content)
-                PACK_DIR=$BUILD_DIR/.local/share/nvim/site/pack/bundle/start
+                # 2. Structure the plugins into the native pack directory (.local/share/nvim content)
+                PACK_DIR=$BUNDLE_ROOT/.local/share/nvim/site/pack/bundle/start
                 mkdir -p $PACK_DIR
 
                 # Loop through the store paths of the plugins built by the Nix overlay
@@ -110,8 +111,8 @@
                   chmod -R +w "$PACK_DIR/$clean_name"
                 done
 
-                # 3. Pack it all up into a single, portable archive
-                tar -czf $out/nvim-bundle.tar.gz -C $BUILD_DIR .config .local
+                # 3. Pack it all up into a single, portable archive under a top-level nvim-bundle directory
+                tar -czf $out/nvim-bundle.tar.gz -C $BUILD_DIR nvim-bundle
               '';
         };
         devShells = {
