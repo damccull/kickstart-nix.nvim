@@ -117,6 +117,7 @@ let
 
   extraPackages = with pkgs; [
     # language servers, etc.
+    clang-tools # C/C++ LSP (clangd) and tools (clang-format, clang-tidy)
     lua-language-server
     nil # nix LSP
     nixfmt
