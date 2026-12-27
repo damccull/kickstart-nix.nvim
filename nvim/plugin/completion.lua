@@ -4,8 +4,60 @@ end
 vim.g.did_load_completion_plugin = true
 
 local cmp = require('cmp')
+local compare = cmp.config.compare
 local lspkind = require('lspkind')
 local luasnip = require('luasnip')
+local types = require('cmp.types')
+
+local kind_priority = {
+  [types.lsp.CompletionItemKind.Field] = 1,
+  [types.lsp.CompletionItemKind.Property] = 1,
+  [types.lsp.CompletionItemKind.EnumMember] = 2,
+  [types.lsp.CompletionItemKind.Method] = 3,
+  [types.lsp.CompletionItemKind.Function] = 3,
+  [types.lsp.CompletionItemKind.Constructor] = 3,
+  [types.lsp.CompletionItemKind.Variable] = 4,
+  [types.lsp.CompletionItemKind.Constant] = 4,
+  [types.lsp.CompletionItemKind.Value] = 4,
+  [types.lsp.CompletionItemKind.Struct] = 5,
+  [types.lsp.CompletionItemKind.Class] = 5,
+  [types.lsp.CompletionItemKind.Interface] = 5,
+  [types.lsp.CompletionItemKind.Enum] = 5,
+  [types.lsp.CompletionItemKind.TypeParameter] = 5,
+  [types.lsp.CompletionItemKind.Module] = 5,
+  [types.lsp.CompletionItemKind.Keyword] = 6,
+  [types.lsp.CompletionItemKind.Operator] = 6,
+  [types.lsp.CompletionItemKind.Event] = 6,
+  [types.lsp.CompletionItemKind.Unit] = 6,
+  [types.lsp.CompletionItemKind.Reference] = 6,
+  [types.lsp.CompletionItemKind.Snippet] = 7,
+  [types.lsp.CompletionItemKind.File] = 8,
+  [types.lsp.CompletionItemKind.Folder] = 8,
+  [types.lsp.CompletionItemKind.Color] = 8,
+  [types.lsp.CompletionItemKind.Text] = 9,
+}
+
+local function is_plain_text(entry)
+  return entry.source.name == 'buffer' or entry:get_kind() == types.lsp.CompletionItemKind.Text
+end
+
+local function deprioritize_text(entry1, entry2)
+  local text1 = is_plain_text(entry1)
+  local text2 = is_plain_text(entry2)
+  if text1 ~= text2 then
+    return not text1
+  end
+  return nil
+end
+
+local function compare_kind_priority(entry1, entry2)
+  local kind1 = kind_priority[entry1:get_kind()] or 100
+  local kind2 = kind_priority[entry2:get_kind()] or 100
+  if kind1 ~= kind2 then
+    return kind1 < kind2
+  end
+  return nil
+end
 
 vim.opt.completeopt = { 'menu', 'menuone', 'noselect' }
 
@@ -25,9 +77,29 @@ local function complete_with_source(source)
 end
 
 cmp.setup {
+  performance = {
+    debounce = 20,
+    throttle = 15,
+    fetching_timeout = 200,
+  },
   completion = {
     completeopt = 'menu,menuone,noinsert',
     -- autocomplete = false,
+  },
+  sorting = {
+    priority_weight = 2,
+    comparators = {
+      deprioritize_text,
+      compare.offset,
+      compare.exact,
+      compare.score,
+      compare_kind_priority,
+      compare.recently_used,
+      compare.locality,
+      compare.sort_text,
+      compare.length,
+      compare.order,
+    },
   },
   formatting = {
     format = lspkind.cmp_format {
@@ -108,10 +180,10 @@ cmp.setup {
   },
   sources = cmp.config.sources {
     -- The insertion order influences the priority of the sources
-    { name = 'nvim_lsp',                keyword_length = 3 },
-    { name = 'nvim_lsp_signature_help', keyword_length = 3 },
-    { name = 'buffer' },
+    { name = 'nvim_lsp' },
+    { name = 'nvim_lsp_signature_help' },
     { name = 'path' },
+    { name = 'buffer', keyword_length = 3 },
   },
   enabled = function()
     return vim.bo[0].buftype ~= 'prompt'
@@ -125,8 +197,9 @@ cmp.setup {
 cmp.setup.filetype('lua', {
   sources = cmp.config.sources {
     { name = 'nvim_lua' },
-    { name = 'nvim_lsp', keyword_length = 3 },
+    { name = 'nvim_lsp' },
     { name = 'path' },
+    { name = 'buffer', keyword_length = 3 },
   },
 })
 
